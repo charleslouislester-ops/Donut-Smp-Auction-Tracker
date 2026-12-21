@@ -36,6 +36,7 @@ public final class TrackerState {
 
     private static final Map<TrackedItem, PriceData> DATA = new EnumMap<>(TrackedItem.class);
     private static final Map<TrackedItem, Boolean> ENABLED = new EnumMap<>(TrackedItem.class);
+    private static final Map<TrackedItem, Boolean> HUD_VISIBLE = new EnumMap<>(TrackedItem.class);
     private static final Path HISTORY_FILE = FabricLoader.getInstance().getConfigDir().resolve("donutsmp-auction-tracker-history.csv");
 
     public static boolean hudEnabled = true;
@@ -48,6 +49,7 @@ public final class TrackerState {
         for (TrackedItem item : TrackedItem.values()) {
             DATA.put(item, new PriceData());
             ENABLED.put(item, true);
+            HUD_VISIBLE.put(item, true);
         }
     }
 
@@ -107,8 +109,36 @@ public final class TrackerState {
         ENABLED.put(item, !ENABLED.get(item));
     }
 
+    public static boolean isHudVisible(TrackedItem item) {
+        return HUD_VISIBLE.get(item);
+    }
+
+    public static void toggleHud(TrackedItem item) {
+        HUD_VISIBLE.put(item, !HUD_VISIBLE.get(item));
+    }
+
+    /** Returns the percentage rise from the previous recorded observation, or 0 if unavailable. */
+    public static double surgePercent(TrackedItem item) {
+        var iterator = DATA.get(item).history.descendingIterator();
+        if (!iterator.hasNext()) return 0;
+        long latest = iterator.next().price();
+        if (!iterator.hasNext()) return 0;
+        long previous = iterator.next().price();
+        if (previous <= 0 || latest <= previous) return 0;
+        return (latest - previous) * 100.0 / previous;
+    }
+
+    public static boolean isSurging(TrackedItem item) {
+        return surgePercent(item) >= 10.0;
+    }
+
+    public static String surgeText(TrackedItem item) {
+        double percent = surgePercent(item);
+        return percent >= 10.0 ? "SURGE +" + String.format("%.0f", percent) + "%" : "";
+    }
+
     public static boolean shouldScan(long tick) {
-        if (tick - lastScanTick < 20) return false;
+        if (tick - lastScanTick < 10) return false;
         lastScanTick = tick;
         return true;
     }
