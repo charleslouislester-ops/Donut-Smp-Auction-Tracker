@@ -52,6 +52,7 @@ public final class AuctionTrackerClient implements ClientModInitializer {
                     client.gui.setScreen(new AuctionTrackerScreen());
                 }
             }
+            // Passive scan: reads the current Auction House container contents already sent to this client.
             if (TrackerState.shouldScan(clientTick)) {
                 scanVisibleAuctionListings(client);
             }
@@ -59,8 +60,9 @@ public final class AuctionTrackerClient implements ClientModInitializer {
     }
 
     /**
-     * Reads only the client-side container contents that are already visible.
-     * It never sends commands, clicks slots, or performs market actions.
+     * Automatically checks the currently loaded Auction House listings while its screen is open.
+     * It never sends commands, changes pages, clicks slots, or performs market actions.
+     * The server may paginate results, so this is not a claim to see listings the client has not received.
      */
     private static void scanVisibleAuctionListings(Minecraft client) {
         if (client.player == null || client.gui.screen() == null) return;
@@ -112,10 +114,16 @@ public final class AuctionTrackerClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         if (!TrackerState.hudEnabled || client.player == null) return;
 
+        int visibleItems = 0;
+        for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
+            if (TrackerState.isEnabled(item) && TrackerState.isHudVisible(item)) visibleItems++;
+        }
+        if (visibleItems == 0) return;
+
         int width = client.getWindow().getGuiScaledWidth();
         int height = client.getWindow().getGuiScaledHeight();
-        int panelWidth = 158;
-        int panelHeight = 76;
+        int panelWidth = 218;
+        int panelHeight = 25 + visibleItems * 15;
         int x = Math.max(4, width - panelWidth - 12 + TrackerState.hudOffsetX);
         int y = Math.max(4, height / 2 - panelHeight / 2 + TrackerState.hudOffsetY);
 
@@ -128,10 +136,14 @@ public final class AuctionTrackerClient implements ClientModInitializer {
 
         int line = 23;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
-            if (!TrackerState.isEnabled(item)) continue;
+            if (!TrackerState.isEnabled(item) || !TrackerState.isHudVisible(item)) continue;
             graphics.text(client.font,
                     Component.literal(item.displayName + ": " + TrackerState.priceText(item)),
                     8, line, 0xFFEAF2FA, false);
+            String surge = TrackerState.surgeText(item);
+            if (!surge.isEmpty()) {
+                graphics.text(client.font, Component.literal(surge), 142, line, 0xFFFF8B72, true);
+            }
             line += 15;
         }
         graphics.pose().popMatrix();
