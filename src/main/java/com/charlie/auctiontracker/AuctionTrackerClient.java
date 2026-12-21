@@ -98,7 +98,7 @@ public final class AuctionTrackerClient implements ClientModInitializer {
 
             StringBuilder searchable = new StringBuilder(stack.getHoverName().getString());
             for (Component line : stack.getTooltipLines(
-                    Item.TooltipContext.of(client.level, client.player),
+                    Item.TooltipContext.of(client.level),
                     client.player,
                     TooltipFlag.NORMAL)) {
                 searchable.append(' ').append(line.getString());
