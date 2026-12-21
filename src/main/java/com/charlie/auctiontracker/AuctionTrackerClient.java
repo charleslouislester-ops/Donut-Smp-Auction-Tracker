@@ -27,7 +27,7 @@ public final class AuctionTrackerClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY =
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath("donutsmp_auction_tracker", "main"));
     private static final Pattern PRICE_PATTERN =
-            Pattern.compile("(?i)(?:\\\\$|price\\\\s*[:=]?\\\\s*\\\\$?)([0-9][0-9,]*(?:\\\\.[0-9]+)?\\\\s*[kmb]?)");
+            Pattern.compile("(?i)(?:\\$|price\\s*[:=]?\\s*\\$?)([0-9][0-9,]*(?:\\.[0-9]+)?\\s*[kmb]?)");
 
     private static long clientTick = 0;
 
@@ -122,7 +122,7 @@ public final class AuctionTrackerClient implements ClientModInitializer {
         Matcher matcher = PRICE_PATTERN.matcher(text);
         Long lowest = null;
         while (matcher.find()) {
-            String raw = matcher.group(1).replace(",", "").replaceAll("\\\\s+", "").toLowerCase();
+            String raw = matcher.group(1).replace(",", "").replaceAll("\\s+", "").toLowerCase();
             try {
                 BigDecimal amount;
                 if (raw.endsWith("k")) {
