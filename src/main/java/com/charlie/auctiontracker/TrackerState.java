@@ -118,8 +118,11 @@ public final class TrackerState {
         PriceData data = DATA.get(item);
         data.observedListings = count;
         data.lastObserved = System.currentTimeMillis();
-        if (data.lowestPrice != price) {
-            data.lowestPrice = price;
+        Sample latest = data.history.peekLast();
+        boolean priceChanged = data.lowestPrice != price;
+        boolean minuteElapsed = latest == null || data.lastObserved - latest.timeMillis() >= 60_000L;
+        data.lowestPrice = price;
+        if (priceChanged || minuteElapsed) {
             data.history.addLast(new Sample(data.lastObserved, price));
             while (data.history.size() > 48) data.history.removeFirst();
             saveHistory();
