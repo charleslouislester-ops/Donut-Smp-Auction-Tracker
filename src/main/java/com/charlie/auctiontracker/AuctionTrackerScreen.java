@@ -32,7 +32,6 @@ public final class AuctionTrackerScreen extends Screen {
     protected void init() {
         int left = (this.width - panelWidth()) / 2;
         int top = (this.height - panelHeight()) / 2;
-        float scale = TrackerState.dashboardScale;
 
         int index = 0;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
@@ -83,6 +82,28 @@ public final class AuctionTrackerScreen extends Screen {
             TrackerState.dashboardScale = Math.min(1.30f, TrackerState.dashboardScale + 0.05f);
             this.rebuildWidgets();
         }).bounds(left + scaled(362), top + scaled(212), scaled(62), scaled(20)).build());
+
+        // Arrow controls move the HUD in 12-pixel steps. The HUD stays inside the screen.
+        addRenderableWidget(Button.builder(Component.literal("←"), button -> {
+            TrackerState.hudOffsetX -= 12;
+        }).bounds(left + scaled(22), top + scaled(234), scaled(38), scaled(20)).build());
+
+        addRenderableWidget(Button.builder(Component.literal("↑"), button -> {
+            TrackerState.hudOffsetY -= 12;
+        }).bounds(left + scaled(64), top + scaled(234), scaled(38), scaled(20)).build());
+
+        addRenderableWidget(Button.builder(Component.literal("↓"), button -> {
+            TrackerState.hudOffsetY += 12;
+        }).bounds(left + scaled(106), top + scaled(234), scaled(38), scaled(20)).build());
+
+        addRenderableWidget(Button.builder(Component.literal("→"), button -> {
+            TrackerState.hudOffsetX += 12;
+        }).bounds(left + scaled(148), top + scaled(234), scaled(38), scaled(20)).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Center HUD"), button -> {
+            TrackerState.hudOffsetX = 0;
+            TrackerState.hudOffsetY = 0;
+        }).bounds(left + scaled(190), top + scaled(234), scaled(82), scaled(20)).build());
     }
 
     @Override
@@ -134,9 +155,8 @@ public final class AuctionTrackerScreen extends Screen {
         }
 
         graphics.text(this.font, Component.literal("HUD SETTINGS"), 22, 198, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Resize the dashboard with Dashboard − / +. No panel move controls."), 22, 239, 0xFF9AAEC3, false);
-        graphics.text(this.font, Component.literal("Scans listings loaded by the game after you enter /ah."), 22, 255, 0xFFFFD38A, false);
-        graphics.text(this.font, Component.literal("Elytra prices come only from listings actually observed in-game."), 22, 267, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("Use the arrow buttons below to move the HUD; Center HUD resets it."), 22, 260, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("Open the Auction House with /ah and leave its listings screen open."), 22, 272, 0xFFFFD38A, false);
         graphics.pose().popMatrix();
     }
 
