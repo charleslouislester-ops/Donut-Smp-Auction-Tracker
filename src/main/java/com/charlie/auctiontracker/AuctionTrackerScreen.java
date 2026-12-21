@@ -1,6 +1,8 @@
 package com.charlie.auctiontracker;
 
-import net.minecraft.client.Minecraft;
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -8,7 +10,7 @@ import net.minecraft.network.chat.Component;
 
 public final class AuctionTrackerScreen extends Screen {
     private static final int PANEL_WIDTH = 430;
-    private static final int PANEL_HEIGHT = 250;
+    private static final int PANEL_HEIGHT = 280;
 
     public AuctionTrackerScreen() {
         super(Component.literal("DonutSMP Auction Tracker"));
@@ -41,24 +43,24 @@ public final class AuctionTrackerScreen extends Screen {
                     TrackerState.hudEnabled = !TrackerState.hudEnabled;
                     button.setMessage(Component.literal("HUD: " + (TrackerState.hudEnabled ? "ON" : "OFF")));
                 })
-            .bounds(left + 22, top + 188, 88, 20).build());
+            .bounds(left + 22, top + 212, 88, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Size −"), button -> {
             TrackerState.hudScale = Math.max(0.65f, TrackerState.hudScale - 0.1f);
-        }).bounds(left + 122, top + 188, 62, 20).build());
+        }).bounds(left + 122, top + 212, 62, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Size +"), button -> {
             TrackerState.hudScale = Math.min(1.6f, TrackerState.hudScale + 0.1f);
-        }).bounds(left + 190, top + 188, 62, 20).build());
+        }).bounds(left + 190, top + 212, 62, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("←"), button -> TrackerState.hudOffsetX -= 12)
-            .bounds(left + 265, top + 188, 28, 20).build());
+            .bounds(left + 265, top + 212, 28, 20).build());
         addRenderableWidget(Button.builder(Component.literal("→"), button -> TrackerState.hudOffsetX += 12)
-            .bounds(left + 297, top + 188, 28, 20).build());
+            .bounds(left + 297, top + 212, 28, 20).build());
         addRenderableWidget(Button.builder(Component.literal("↑"), button -> TrackerState.hudOffsetY -= 12)
-            .bounds(left + 329, top + 188, 28, 20).build());
+            .bounds(left + 329, top + 212, 28, 20).build());
         addRenderableWidget(Button.builder(Component.literal("↓"), button -> TrackerState.hudOffsetY += 12)
-            .bounds(left + 361, top + 188, 28, 20).build());
+            .bounds(left + 361, top + 212, 28, 20).build());
     }
 
     @Override
@@ -73,24 +75,45 @@ public final class AuctionTrackerScreen extends Screen {
 
         graphics.text(this.font, Component.literal("DONUTSMP  /  AUCTION TRACKER"), left + 20, top + 17, 0xFFFFFFFF, true);
         graphics.text(this.font, Component.literal("LIVE OBSERVATIONS"), left + 22, top + 55, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Select what to track"), left + 22, top + 68, 0xFFB8C6D8, false);
+        graphics.text(this.font, Component.literal("Select items to track. The graph builds from new observations."), left + 22, top + 68, 0xFFB8C6D8, false);
 
         int index = 0;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
             int x = left + 22 + index * 132;
             TrackerState.PriceData data = TrackerState.data(item);
-            graphics.fill(x, top + 108, x + 122, top + 166, 0xFF1B2A3D);
+            graphics.fill(x, top + 108, x + 122, top + 190, 0xFF1B2A3D);
             graphics.text(this.font, Component.literal(item.displayName), x + 8, top + 118, 0xFFEAF2FA, false);
             graphics.text(this.font, Component.literal(TrackerState.priceText(item)), x + 8, top + 137, 0xFF42D6B5, true);
             graphics.text(this.font, Component.literal(data.observedListings + " listings seen"), x + 8, top + 153, 0xFF9AAEC3, false);
+            drawMiniGraph(graphics, data.history, x + 8, top + 168, 104, 15);
             index++;
         }
 
-        graphics.text(this.font, Component.literal("HUD SETTINGS"), left + 22, top + 174, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Move the HUD with the arrows; resize it with Size − / +."), left + 22, top + 218, 0xFF9AAEC3, false);
-        graphics.text(this.font, Component.literal("Only manually opened Auction House listings are observed."), left + 22, top + 232, 0xFFFFD38A, false);
+        graphics.text(this.font, Component.literal("HUD SETTINGS"), left + 22, top + 198, 0xFF75DCC7, true);
+        graphics.text(this.font, Component.literal("Move with the arrows; resize with Size − / +."), left + 22, top + 239, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("Only manually opened Auction House listings are observed."), left + 22, top + 255, 0xFFFFD38A, false);
 
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private static void drawMiniGraph(GuiGraphicsExtractor graphics, Iterable<TrackerState.Sample> history,
+                                      int x, int y, int width, int height) {
+        List<TrackerState.Sample> samples = new ArrayList<>();
+        history.forEach(samples::add);
+        if (samples.isEmpty()) {
+            graphics.text(net.minecraft.client.Minecraft.getInstance().font,
+                    Component.literal("Waiting for price data"), x, y + 3, 0xFF72869B, false);
+            return;
+        }
+
+        long min = samples.stream().mapToLong(TrackerState.Sample::price).min().orElse(0);
+        long max = samples.stream().mapToLong(TrackerState.Sample::price).max().orElse(min);
+        long range = Math.max(1, max - min);
+        for (int i = 0; i < samples.size(); i++) {
+            int px = x + (samples.size() == 1 ? 0 : i * (width - 3) / (samples.size() - 1));
+            int py = y + height - 3 - (int) ((samples.get(i).price() - min) * (height - 5) / range);
+            graphics.fill(px, py, px + 3, py + 3, 0xFF42D6B5);
+        }
     }
 
     @Override
