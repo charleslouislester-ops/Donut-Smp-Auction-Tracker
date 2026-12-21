@@ -1,8 +1,14 @@
 package com.charlie.auctiontracker;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.EnumMap;
 import java.util.Map;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 public final class TrackerState {
     public enum TrackedItem {
@@ -30,6 +36,7 @@ public final class TrackerState {
 
     private static final Map<TrackedItem, PriceData> DATA = new EnumMap<>(TrackedItem.class);
     private static final Map<TrackedItem, Boolean> ENABLED = new EnumMap<>(TrackedItem.class);
+    private static final Path HISTORY_FILE = FabricLoader.getInstance().getConfigDir().resolve("donutsmp-auction-tracker-history.csv");
 
     public static boolean hudEnabled = true;
     public static float hudScale = 1.0f;
@@ -45,6 +52,48 @@ public final class TrackerState {
     }
 
     private TrackerState() {}
+
+    public static void loadHistory() {
+        if (!Files.exists(HISTORY_FILE)) return;
+        try {
+            for (String line : Files.readAllLines(HISTORY_FILE, StandardCharsets.UTF_8)) {
+                String[] fields = line.split(",", 3);
+                if (fields.length != 3) continue;
+                try {
+                    TrackedItem item = TrackedItem.valueOf(fields[0]);
+                    long time = Long.parseLong(fields[1]);
+                    long price = Long.parseLong(fields[2]);
+                    if (price <= 0) continue;
+                    PriceData data = DATA.get(item);
+                    data.history.addLast(new Sample(time, price));
+                    while (data.history.size() > 48) data.history.removeFirst();
+                    data.lowestPrice = price;
+                    data.lastObserved = time;
+                } catch (IllegalArgumentException ignored) {
+                    // Skip damaged or unknown rows rather than inventing values.
+                }
+            }
+        } catch (IOException ignored) {
+            // Tracking still works in memory if the local history file cannot be read.
+        }
+    }
+
+    private static void saveHistory() {
+        StringBuilder output = new StringBuilder();
+        for (TrackedItem item : TrackedItem.values()) {
+            for (Sample sample : DATA.get(item).history) {
+                output.append(item.name()).append(',')
+                        .append(sample.timeMillis()).append(',')
+                        .append(sample.price()).append('\n');
+            }
+        }
+        try {
+            Files.createDirectories(HISTORY_FILE.getParent());
+            Files.writeString(HISTORY_FILE, output, StandardCharsets.UTF_8);
+        } catch (IOException ignored) {
+            // The current session remains usable if saving is unavailable.
+        }
+    }
 
     public static PriceData data(TrackedItem item) {
         return DATA.get(item);
@@ -73,6 +122,7 @@ public final class TrackerState {
             data.lowestPrice = price;
             data.history.addLast(new Sample(data.lastObserved, price));
             while (data.history.size() > 48) data.history.removeFirst();
+            saveHistory();
         }
     }
 
