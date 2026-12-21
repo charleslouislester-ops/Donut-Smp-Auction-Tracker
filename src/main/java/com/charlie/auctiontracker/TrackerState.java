@@ -41,6 +41,7 @@ public final class TrackerState {
 
     public static boolean hudEnabled = true;
     public static float hudScale = 1.0f;
+    public static float dashboardScale = 1.0f;
     public static int hudOffsetX = 0;
     public static int hudOffsetY = 0;
     private static long lastScanTick = 0;
@@ -137,7 +138,18 @@ public final class TrackerState {
         return percent >= 10.0 ? "SURGE +" + String.format("%.0f", percent) + "%" : "";
     }
 
+    private static boolean immediateScanRequested = false;
+
+    public static void requestImmediateScan() {
+        immediateScanRequested = true;
+    }
+
     public static boolean shouldScan(long tick) {
+        if (immediateScanRequested) {
+            immediateScanRequested = false;
+            lastScanTick = tick;
+            return true;
+        }
         if (tick - lastScanTick < 10) return false;
         lastScanTick = tick;
         return true;
