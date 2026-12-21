@@ -1,0 +1,100 @@
+package com.charlie.auctiontracker;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class AuctionTrackerScreen extends Screen {
+    private static final int PANEL_WIDTH = 430;
+    private static final int PANEL_HEIGHT = 250;
+
+    public AuctionTrackerScreen() {
+        super(Component.literal("DonutSMP Auction Tracker"));
+    }
+
+    @Override
+    protected void init() {
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
+        int buttonY = top + 78;
+
+        int index = 0;
+        for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
+            final TrackerState.TrackedItem selected = item;
+            int x = left + 22 + index * 132;
+            addRenderableWidget(Button.builder(
+                    Component.literal((TrackerState.isEnabled(item) ? "✓ " : "○ ") + item.displayName),
+                    button -> {
+                        TrackerState.toggle(selected);
+                        button.setMessage(Component.literal((TrackerState.isEnabled(selected) ? "✓ " : "○ ") + selected.displayName));
+                    })
+                .bounds(x, buttonY, 122, 22)
+                .build());
+            index++;
+        }
+
+        addRenderableWidget(Button.builder(
+                Component.literal("HUD: " + (TrackerState.hudEnabled ? "ON" : "OFF")),
+                button -> {
+                    TrackerState.hudEnabled = !TrackerState.hudEnabled;
+                    button.setMessage(Component.literal("HUD: " + (TrackerState.hudEnabled ? "ON" : "OFF")));
+                })
+            .bounds(left + 22, top + 188, 88, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Size −"), button -> {
+            TrackerState.hudScale = Math.max(0.65f, TrackerState.hudScale - 0.1f);
+        }).bounds(left + 122, top + 188, 62, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Size +"), button -> {
+            TrackerState.hudScale = Math.min(1.6f, TrackerState.hudScale + 0.1f);
+        }).bounds(left + 190, top + 188, 62, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("←"), button -> TrackerState.hudOffsetX -= 12)
+            .bounds(left + 265, top + 188, 28, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("→"), button -> TrackerState.hudOffsetX += 12)
+            .bounds(left + 297, top + 188, 28, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("↑"), button -> TrackerState.hudOffsetY -= 12)
+            .bounds(left + 329, top + 188, 28, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("↓"), button -> TrackerState.hudOffsetY += 12)
+            .bounds(left + 361, top + 188, 28, 20).build());
+    }
+
+    @Override
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
+
+        graphics.fill(0, 0, this.width, this.height, 0x99060B14);
+        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xFF111C2B);
+        graphics.fill(left, top, left + PANEL_WIDTH, top + 3, 0xFF42D6B5);
+        graphics.fill(left + 12, top + 42, left + PANEL_WIDTH - 12, top + 43, 0xFF2A3B50);
+
+        graphics.text(this.font, Component.literal("DONUTSMP  /  AUCTION TRACKER"), left + 20, top + 17, 0xFFFFFFFF, true);
+        graphics.text(this.font, Component.literal("LIVE OBSERVATIONS"), left + 22, top + 55, 0xFF75DCC7, true);
+        graphics.text(this.font, Component.literal("Select what to track"), left + 22, top + 68, 0xFFB8C6D8, false);
+
+        int index = 0;
+        for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
+            int x = left + 22 + index * 132;
+            TrackerState.PriceData data = TrackerState.data(item);
+            graphics.fill(x, top + 108, x + 122, top + 166, 0xFF1B2A3D);
+            graphics.text(this.font, Component.literal(item.displayName), x + 8, top + 118, 0xFFEAF2FA, false);
+            graphics.text(this.font, Component.literal(TrackerState.priceText(item)), x + 8, top + 137, 0xFF42D6B5, true);
+            graphics.text(this.font, Component.literal(data.observedListings + " listings seen"), x + 8, top + 153, 0xFF9AAEC3, false);
+            index++;
+        }
+
+        graphics.text(this.font, Component.literal("HUD SETTINGS"), left + 22, top + 174, 0xFF75DCC7, true);
+        graphics.text(this.font, Component.literal("Move the HUD with the arrows; resize it with Size − / +."), left + 22, top + 218, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("Only manually opened Auction House listings are observed."), left + 22, top + 232, 0xFFFFD38A, false);
+
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}
