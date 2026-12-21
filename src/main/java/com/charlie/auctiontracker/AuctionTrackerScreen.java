@@ -64,14 +64,24 @@ public final class AuctionTrackerScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
-
         graphics.fill(0, 0, this.width, this.height, 0x99060B14);
         graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xFF111C2B);
         graphics.fill(left, top, left + PANEL_WIDTH, top + 3, 0xFF42D6B5);
         graphics.fill(left + 12, top + 42, left + PANEL_WIDTH - 12, top + 43, 0xFF2A3B50);
+        for (int i = 0; i < TrackerState.TrackedItem.values().length; i++) {
+            int x = left + 22 + i * 132;
+            graphics.fill(x, top + 108, x + 122, top + 190, 0xFF1B2A3D);
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
 
         graphics.text(this.font, Component.literal("DONUTSMP  /  AUCTION TRACKER"), left + 20, top + 17, 0xFFFFFFFF, true);
         graphics.text(this.font, Component.literal("LIVE OBSERVATIONS"), left + 22, top + 55, 0xFF75DCC7, true);
@@ -93,7 +103,6 @@ public final class AuctionTrackerScreen extends Screen {
         graphics.text(this.font, Component.literal("Move with the arrows; resize with Size − / +."), left + 22, top + 239, 0xFF9AAEC3, false);
         graphics.text(this.font, Component.literal("Only manually opened Auction House listings are observed."), left + 22, top + 255, 0xFFFFD38A, false);
 
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private static void drawMiniGraph(GuiGraphicsExtractor graphics, Iterable<TrackerState.Sample> history,
