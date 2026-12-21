@@ -9,29 +9,42 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class AuctionTrackerScreen extends Screen {
-    private static final int PANEL_WIDTH = 430;
-    private static final int PANEL_HEIGHT = 280;
+    private static final int BASE_PANEL_WIDTH = 430;
+    private static final int BASE_PANEL_HEIGHT = 280;
 
     public AuctionTrackerScreen() {
         super(Component.literal("DonutSMP Auction Tracker"));
     }
 
+    private int scaled(float value) {
+        return Math.round(value * TrackerState.dashboardScale);
+    }
+
+    private int panelWidth() {
+        return scaled(BASE_PANEL_WIDTH);
+    }
+
+    private int panelHeight() {
+        return scaled(BASE_PANEL_HEIGHT);
+    }
+
     @Override
     protected void init() {
-        int left = (this.width - PANEL_WIDTH) / 2;
-        int top = (this.height - PANEL_HEIGHT) / 2;
+        int left = (this.width - panelWidth()) / 2;
+        int top = (this.height - panelHeight()) / 2;
+        float scale = TrackerState.dashboardScale;
 
         int index = 0;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
             final TrackerState.TrackedItem selected = item;
-            int x = left + 22 + index * 132;
+            int x = left + scaled(22 + index * 132);
             addRenderableWidget(Button.builder(
-                    Component.literal((TrackerState.isEnabled(item) ? "TRACK: ON" : "TRACK: OFF")),
+                    Component.literal(TrackerState.isEnabled(item) ? "TRACK: ON" : "TRACK: OFF"),
                     button -> {
                         TrackerState.toggle(selected);
                         button.setMessage(Component.literal(TrackerState.isEnabled(selected) ? "TRACK: ON" : "TRACK: OFF"));
                     })
-                .bounds(x, top + 78, 122, 20)
+                .bounds(x, top + scaled(78), scaled(122), scaled(20))
                 .build());
 
             addRenderableWidget(Button.builder(
@@ -40,7 +53,7 @@ public final class AuctionTrackerScreen extends Screen {
                         TrackerState.toggleHud(selected);
                         button.setMessage(Component.literal("HUD: " + (TrackerState.isHudVisible(selected) ? "ON" : "OFF")));
                     })
-                .bounds(x, top + 99, 122, 18)
+                .bounds(x, top + scaled(99), scaled(122), scaled(18))
                 .build());
             index++;
         }
@@ -51,70 +64,80 @@ public final class AuctionTrackerScreen extends Screen {
                     TrackerState.hudEnabled = !TrackerState.hudEnabled;
                     button.setMessage(Component.literal("HUD: " + (TrackerState.hudEnabled ? "ON" : "OFF")));
                 })
-            .bounds(left + 22, top + 212, 88, 20).build());
+            .bounds(left + scaled(22), top + scaled(212), scaled(88), scaled(20)).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Size −"), button -> {
+        addRenderableWidget(Button.builder(Component.literal("HUD size −"), button -> {
             TrackerState.hudScale = Math.max(0.65f, TrackerState.hudScale - 0.1f);
-        }).bounds(left + 122, top + 212, 62, 20).build());
+        }).bounds(left + scaled(118), top + scaled(212), scaled(82), scaled(20)).build());
 
-        addRenderableWidget(Button.builder(Component.literal("Size +"), button -> {
+        addRenderableWidget(Button.builder(Component.literal("HUD size +"), button -> {
             TrackerState.hudScale = Math.min(1.6f, TrackerState.hudScale + 0.1f);
-        }).bounds(left + 190, top + 212, 62, 20).build());
+        }).bounds(left + scaled(206), top + scaled(212), scaled(82), scaled(20)).build());
 
-        addRenderableWidget(Button.builder(Component.literal("←"), button -> TrackerState.hudOffsetX -= 12)
-            .bounds(left + 265, top + 212, 28, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("→"), button -> TrackerState.hudOffsetX += 12)
-            .bounds(left + 297, top + 212, 28, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("↑"), button -> TrackerState.hudOffsetY -= 12)
-            .bounds(left + 329, top + 212, 28, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("↓"), button -> TrackerState.hudOffsetY += 12)
-            .bounds(left + 361, top + 212, 28, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Dashboard −"), button -> {
+            TrackerState.dashboardScale = Math.max(0.70f, TrackerState.dashboardScale - 0.05f);
+            this.rebuildWidgets();
+        }).bounds(left + scaled(294), top + scaled(212), scaled(62), scaled(20)).build());
+
+        addRenderableWidget(Button.builder(Component.literal("Dashboard +"), button -> {
+            TrackerState.dashboardScale = Math.min(1.30f, TrackerState.dashboardScale + 0.05f);
+            this.rebuildWidgets();
+        }).bounds(left + scaled(362), top + scaled(212), scaled(62), scaled(20)).build());
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        int left = (this.width - PANEL_WIDTH) / 2;
-        int top = (this.height - PANEL_HEIGHT) / 2;
+        int left = (this.width - panelWidth()) / 2;
+        int top = (this.height - panelHeight()) / 2;
         graphics.fill(0, 0, this.width, this.height, 0x99060B14);
-        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xFF111C2B);
-        graphics.fill(left, top, left + PANEL_WIDTH, top + 3, 0xFF42D6B5);
-        graphics.fill(left + 12, top + 42, left + PANEL_WIDTH - 12, top + 43, 0xFF2A3B50);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(left, top);
+        graphics.pose().scale(TrackerState.dashboardScale, TrackerState.dashboardScale);
+        graphics.fill(0, 0, BASE_PANEL_WIDTH, BASE_PANEL_HEIGHT, 0xFF111C2B);
+        graphics.fill(0, 0, BASE_PANEL_WIDTH, 3, 0xFF42D6B5);
+        graphics.fill(12, 42, BASE_PANEL_WIDTH - 12, 43, 0xFF2A3B50);
         for (int i = 0; i < TrackerState.TrackedItem.values().length; i++) {
-            int x = left + 22 + i * 132;
-            graphics.fill(x, top + 120, x + 122, top + 194, 0xFF1B2A3D);
+            int x = 22 + i * 132;
+            graphics.fill(x, 120, x + 122, 194, 0xFF1B2A3D);
         }
+        graphics.pose().popMatrix();
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        int left = (this.width - PANEL_WIDTH) / 2;
-        int top = (this.height - PANEL_HEIGHT) / 2;
+        int left = (this.width - panelWidth()) / 2;
+        int top = (this.height - panelHeight()) / 2;
 
-        graphics.text(this.font, Component.literal("DONUTSMP  /  AUCTION TRACKER"), left + 20, top + 17, 0xFFFFFFFF, true);
-        graphics.text(this.font, Component.literal("LIVE OBSERVATIONS"), left + 22, top + 55, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Track data and HUD visibility separately for each item."), left + 22, top + 68, 0xFFB8C6D8, false);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(left, top);
+        graphics.pose().scale(TrackerState.dashboardScale, TrackerState.dashboardScale);
+
+        graphics.text(this.font, Component.literal("DONUTSMP  /  AUCTION TRACKER"), 20, 17, 0xFFFFFFFF, true);
+        graphics.text(this.font, Component.literal("LIVE OBSERVATIONS"), 22, 55, 0xFF75DCC7, true);
+        graphics.text(this.font, Component.literal("Track data and HUD visibility separately for each item."), 22, 68, 0xFFB8C6D8, false);
 
         int index = 0;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
-            int x = left + 22 + index * 132;
+            int x = 22 + index * 132;
             TrackerState.PriceData data = TrackerState.data(item);
-            graphics.fill(x, top + 120, x + 122, top + 194, 0xFF1B2A3D);
-            graphics.text(this.font, Component.literal(item.displayName), x + 8, top + 126, 0xFFEAF2FA, false);
-            graphics.text(this.font, Component.literal(TrackerState.priceText(item)), x + 8, top + 144, 0xFF42D6B5, true);
-            graphics.text(this.font, Component.literal(data.observedListings + " listings seen"), x + 8, top + 160, 0xFF9AAEC3, false);
+            graphics.fill(x, 120, x + 122, 194, 0xFF1B2A3D);
+            graphics.text(this.font, Component.literal(item.displayName), x + 8, 126, 0xFFEAF2FA, false);
+            graphics.text(this.font, Component.literal(TrackerState.priceText(item)), x + 8, 144, 0xFF42D6B5, true);
+            graphics.text(this.font, Component.literal(data.observedListings + " listings seen"), x + 8, 160, 0xFF9AAEC3, false);
             String surge = TrackerState.surgeText(item);
             if (!surge.isEmpty()) {
-                graphics.text(this.font, Component.literal(surge), x + 8, top + 174, 0xFFFF8B72, true);
+                graphics.text(this.font, Component.literal(surge), x + 8, 174, 0xFFFF8B72, true);
             }
-            drawMiniGraph(graphics, data.history, x + 8, top + 183, 104, 9);
+            drawMiniGraph(graphics, data.history, x + 8, 183, 104, 9);
             index++;
         }
 
-        graphics.text(this.font, Component.literal("HUD SETTINGS"), left + 22, top + 198, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Move with arrows; resize with Size − / +."), left + 22, top + 239, 0xFF9AAEC3, false);
-        graphics.text(this.font, Component.literal("Auto-reads listings loaded by the game while the Auction House is open."), left + 22, top + 255, 0xFFFFD38A, false);
-        graphics.text(this.font, Component.literal("Surge alert = 10%+ rise between consecutive recorded lowest prices."), left + 22, top + 267, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("HUD SETTINGS"), 22, 198, 0xFF75DCC7, true);
+        graphics.text(this.font, Component.literal("Resize the dashboard with Dashboard − / +. No panel move controls."), 22, 239, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("Scans listings loaded by the game after you enter /ah."), 22, 255, 0xFFFFD38A, false);
+        graphics.text(this.font, Component.literal("Elytra prices come only from listings actually observed in-game."), 22, 267, 0xFF9AAEC3, false);
+        graphics.pose().popMatrix();
     }
 
     private static void drawMiniGraph(GuiGraphicsExtractor graphics, Iterable<TrackerState.Sample> history,
