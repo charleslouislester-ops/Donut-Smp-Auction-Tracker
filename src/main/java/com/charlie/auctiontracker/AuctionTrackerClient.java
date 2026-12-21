@@ -9,6 +9,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
@@ -43,6 +44,14 @@ public final class AuctionTrackerClient implements ClientModInitializer {
                 AuctionTrackerClient::renderHud
         );
 
+        // Observe the player's own /ah command. We never send commands on the player's behalf.
+        ClientSendMessageEvents.COMMAND.register(command -> {
+            String normalized = command.trim().toLowerCase();
+            if (normalized.equals("ah") || normalized.startsWith("ah ")) {
+                TrackerState.requestImmediateScan();
+            }
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             clientTick++;
             while (openDashboard.consumeClick()) {
@@ -52,7 +61,7 @@ public final class AuctionTrackerClient implements ClientModInitializer {
                     client.gui.setScreen(new AuctionTrackerScreen());
                 }
             }
-            // Passive scan: reads the current Auction House container contents already sent to this client.
+            // Reads only slots already delivered to this client by the server.
             if (TrackerState.shouldScan(clientTick)) {
                 scanVisibleAuctionListings(client);
             }
@@ -60,9 +69,9 @@ public final class AuctionTrackerClient implements ClientModInitializer {
     }
 
     /**
-     * Automatically checks the currently loaded Auction House listings while its screen is open.
+     * Checks the currently loaded Auction House listings while its screen is open.
      * It never sends commands, changes pages, clicks slots, or performs market actions.
-     * The server may paginate results, so this is not a claim to see listings the client has not received.
+     * The server may paginate results, so this cannot represent listings not yet sent to the client.
      */
     private static void scanVisibleAuctionListings(Minecraft client) {
         if (client.player == null || client.gui.screen() == null) return;
@@ -124,8 +133,8 @@ public final class AuctionTrackerClient implements ClientModInitializer {
         int height = client.getWindow().getGuiScaledHeight();
         int panelWidth = 218;
         int panelHeight = 25 + visibleItems * 15;
-        int x = Math.max(4, width - panelWidth - 12 + TrackerState.hudOffsetX);
-        int y = Math.max(4, height / 2 - panelHeight / 2 + TrackerState.hudOffsetY);
+        int x = Math.max(4, width - panelWidth - 12);
+        int y = Math.max(4, height / 2 - panelHeight / 2);
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
