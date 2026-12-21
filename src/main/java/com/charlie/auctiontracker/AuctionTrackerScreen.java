@@ -20,19 +20,27 @@ public final class AuctionTrackerScreen extends Screen {
     protected void init() {
         int left = (this.width - PANEL_WIDTH) / 2;
         int top = (this.height - PANEL_HEIGHT) / 2;
-        int buttonY = top + 78;
 
         int index = 0;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
             final TrackerState.TrackedItem selected = item;
             int x = left + 22 + index * 132;
             addRenderableWidget(Button.builder(
-                    Component.literal((TrackerState.isEnabled(item) ? "✓ " : "○ ") + item.displayName),
+                    Component.literal((TrackerState.isEnabled(item) ? "TRACK: ON" : "TRACK: OFF")),
                     button -> {
                         TrackerState.toggle(selected);
-                        button.setMessage(Component.literal((TrackerState.isEnabled(selected) ? "✓ " : "○ ") + selected.displayName));
+                        button.setMessage(Component.literal(TrackerState.isEnabled(selected) ? "TRACK: ON" : "TRACK: OFF"));
                     })
-                .bounds(x, buttonY, 122, 22)
+                .bounds(x, top + 78, 122, 20)
+                .build());
+
+            addRenderableWidget(Button.builder(
+                    Component.literal("HUD: " + (TrackerState.isHudVisible(item) ? "ON" : "OFF")),
+                    button -> {
+                        TrackerState.toggleHud(selected);
+                        button.setMessage(Component.literal("HUD: " + (TrackerState.isHudVisible(selected) ? "ON" : "OFF")));
+                    })
+                .bounds(x, top + 99, 122, 18)
                 .build());
             index++;
         }
@@ -73,7 +81,7 @@ public final class AuctionTrackerScreen extends Screen {
         graphics.fill(left + 12, top + 42, left + PANEL_WIDTH - 12, top + 43, 0xFF2A3B50);
         for (int i = 0; i < TrackerState.TrackedItem.values().length; i++) {
             int x = left + 22 + i * 132;
-            graphics.fill(x, top + 108, x + 122, top + 190, 0xFF1B2A3D);
+            graphics.fill(x, top + 120, x + 122, top + 194, 0xFF1B2A3D);
         }
     }
 
@@ -85,24 +93,28 @@ public final class AuctionTrackerScreen extends Screen {
 
         graphics.text(this.font, Component.literal("DONUTSMP  /  AUCTION TRACKER"), left + 20, top + 17, 0xFFFFFFFF, true);
         graphics.text(this.font, Component.literal("LIVE OBSERVATIONS"), left + 22, top + 55, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Select items to track. The graph builds from new observations."), left + 22, top + 68, 0xFFB8C6D8, false);
+        graphics.text(this.font, Component.literal("Track data and HUD visibility separately for each item."), left + 22, top + 68, 0xFFB8C6D8, false);
 
         int index = 0;
         for (TrackerState.TrackedItem item : TrackerState.TrackedItem.values()) {
             int x = left + 22 + index * 132;
             TrackerState.PriceData data = TrackerState.data(item);
-            graphics.fill(x, top + 108, x + 122, top + 190, 0xFF1B2A3D);
-            graphics.text(this.font, Component.literal(item.displayName), x + 8, top + 118, 0xFFEAF2FA, false);
-            graphics.text(this.font, Component.literal(TrackerState.priceText(item)), x + 8, top + 137, 0xFF42D6B5, true);
-            graphics.text(this.font, Component.literal(data.observedListings + " listings seen"), x + 8, top + 153, 0xFF9AAEC3, false);
-            drawMiniGraph(graphics, data.history, x + 8, top + 168, 104, 15);
+            graphics.fill(x, top + 120, x + 122, top + 194, 0xFF1B2A3D);
+            graphics.text(this.font, Component.literal(item.displayName), x + 8, top + 126, 0xFFEAF2FA, false);
+            graphics.text(this.font, Component.literal(TrackerState.priceText(item)), x + 8, top + 144, 0xFF42D6B5, true);
+            graphics.text(this.font, Component.literal(data.observedListings + " listings seen"), x + 8, top + 160, 0xFF9AAEC3, false);
+            String surge = TrackerState.surgeText(item);
+            if (!surge.isEmpty()) {
+                graphics.text(this.font, Component.literal(surge), x + 8, top + 174, 0xFFFF8B72, true);
+            }
+            drawMiniGraph(graphics, data.history, x + 8, top + 183, 104, 9);
             index++;
         }
 
         graphics.text(this.font, Component.literal("HUD SETTINGS"), left + 22, top + 198, 0xFF75DCC7, true);
-        graphics.text(this.font, Component.literal("Move with the arrows; resize with Size − / +."), left + 22, top + 239, 0xFF9AAEC3, false);
-        graphics.text(this.font, Component.literal("Only manually opened Auction House listings are observed."), left + 22, top + 255, 0xFFFFD38A, false);
-
+        graphics.text(this.font, Component.literal("Move with arrows; resize with Size − / +."), left + 22, top + 239, 0xFF9AAEC3, false);
+        graphics.text(this.font, Component.literal("Auto-reads listings loaded by the game while the Auction House is open."), left + 22, top + 255, 0xFFFFD38A, false);
+        graphics.text(this.font, Component.literal("Surge alert = 10%+ rise between consecutive recorded lowest prices."), left + 22, top + 267, 0xFF9AAEC3, false);
     }
 
     private static void drawMiniGraph(GuiGraphicsExtractor graphics, Iterable<TrackerState.Sample> history,
@@ -111,7 +123,7 @@ public final class AuctionTrackerScreen extends Screen {
         history.forEach(samples::add);
         if (samples.isEmpty()) {
             graphics.text(net.minecraft.client.Minecraft.getInstance().font,
-                    Component.literal("Waiting for price data"), x, y + 3, 0xFF72869B, false);
+                    Component.literal("Waiting for data"), x, y, 0xFF72869B, false);
             return;
         }
 
