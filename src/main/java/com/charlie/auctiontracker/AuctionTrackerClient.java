@@ -10,8 +10,10 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -44,10 +46,10 @@ public final class AuctionTrackerClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             clientTick++;
             while (openDashboard.consumeClick()) {
-                if (client.screen instanceof AuctionTrackerScreen) {
-                    client.setScreen(null);
+                if (client.gui.screen() instanceof AuctionTrackerScreen) {
+                    client.gui.setScreen(null);
                 } else {
-                    client.setScreen(new AuctionTrackerScreen());
+                    client.gui.setScreen(new AuctionTrackerScreen());
                 }
             }
             if (TrackerState.shouldScan(clientTick)) {
@@ -61,9 +63,9 @@ public final class AuctionTrackerClient implements ClientModInitializer {
      * It never sends commands, clicks slots, or performs market actions.
      */
     private static void scanVisibleAuctionListings(Minecraft client) {
-        if (client.player == null || client.screen == null) return;
+        if (client.player == null || client.gui.screen() == null) return;
 
-        String title = client.screen.getTitle().getString().toLowerCase();
+        String title = client.gui.screen().getTitle().getString().toLowerCase();
         if (!title.contains("auction") && !title.equals("ah")) return;
 
         Map<TrackerState.TrackedItem, Long> foundLowest = new EnumMap<>(TrackerState.TrackedItem.class);
@@ -106,7 +108,7 @@ public final class AuctionTrackerClient implements ClientModInitializer {
         }
     }
 
-    private static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
+    private static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft client = Minecraft.getInstance();
         if (!TrackerState.hudEnabled || client.player == null) return;
 
