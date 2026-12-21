@@ -17,6 +17,12 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.1'
+          gradle-version: '9.9.4'
       - name: Build mod
         run: gradle build
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: donutsmp-auction-tracker
+          path: build/libs/*.jar
+          if-no-files-found: error
